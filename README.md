@@ -38,9 +38,9 @@ curl -fsSL \
 
 For a single project, put it in `.opencode/plugins/` instead. OpenCode V2
 discovers single `.ts` files in those directories and hot-reloads on change.
-Tested against OpenCode v2.1.4.
+Tested against OpenCode v2.5.1.
 
-To pin a release, replace `main` in the URL with a tag such as `v2026.10.1`.
+To pin a release, replace `main` in the URL with a tag such as `v2026.12.0`.
 
 ## Use
 
@@ -173,12 +173,16 @@ long batch on `/ds` or `/zai`.
 
 ```sh
 bun test
+aube run test:tear
 ```
 
 OpenCode embeds Bun, so the tests use Bun's runner and globals for parity with
 the plugin runtime.
 
 ## Notes
+
+Group cycle and switch operations are serialized per session, so concurrent
+commands advance separately instead of collapsing onto one model.
 
 The plugin has no package dependencies. It imports `Plugin` from
 `@opencode/plugin`, which the host provides, and exports

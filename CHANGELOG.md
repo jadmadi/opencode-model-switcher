@@ -2,6 +2,13 @@
 
 Notable changes to opencode-model-switcher. Versions use CalVer (YYYY.MM.MICRO).
 
+## 2026.12.0
+
+- Serialize group cycle and switch operations per session so concurrent
+  commands advance once each instead of collapsing onto one model.
+- Add a Tear model test for concurrent cycles.
+- Verified against OpenCode 2.5.1.
+
 ## 2026.10.1
 
 - Verified against OpenCode 2.1.4. No behavior change.

@@ -1,12 +1,13 @@
 {
   "name": "opencode-model-switcher",
-  "version": "2026.10.1",
-  "builtUnder": "2.1.4",
+  "version": "2026.12.0",
+  "builtUnder": "2.5.1",
   "description": "OpenCode V2 plugin: semantic slash commands to switch models mid-session",
   "type": "module",
   "license": "AGPL-3.0-only",
   "scripts": {
-    "test": "bun test"
+    "test": "bun test",
+    "test:tear": "tear test model-switcher.tear.ts --runs 200"
   },
   "exports": {
     ".": "./model-switcher.ts"
@@ -24,5 +25,8 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/jadmadi/opencode-model-switcher.git"
+  },
+  "devDependencies": {
+    "@anomaly/tear": "^0.3.1"
   }
 }
