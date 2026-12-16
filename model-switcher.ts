@@ -27,7 +27,7 @@
 
 import { Plugin } from "@opencode/plugin"
 
-const VERSION = "2026.10.1"
+const VERSION = "2026.12.0"
 
 interface ModelRef {
   providerID: string
@@ -924,6 +924,24 @@ async function switchTo(ctx: any, sessionID: string, ref: string, agent?: string
   if (agent) await ctx.session.switchAgent({ sessionID, agent })
 }
 
+const switchQueues = new WeakMap<object, Map<string, Promise<unknown>>>()
+
+function withSwitchLock<T>(ctx: any, sessionID: string, task: () => Promise<T>): Promise<T> {
+  let queues = switchQueues.get(ctx)
+  if (!queues) {
+    queues = new Map()
+    switchQueues.set(ctx, queues)
+  }
+  const previous = queues.get(sessionID) ?? Promise.resolve()
+  const run = previous.catch(() => undefined).then(task)
+  queues.set(sessionID, run)
+  const clear = () => {
+    if (queues.get(sessionID) === run) queues.delete(sessionID)
+  }
+  run.then(clear, clear)
+  return run
+}
+
 async function nextInCycle(ctx: any, name: string, sessionID: string, refs: string[]): Promise<string> {
   const key = `cycle/${name}/${sessionID}`
   const stored = await ctx.storage.get(key)
@@ -998,8 +1016,14 @@ async function executePins(
     await switchTo(runtime.ctx, sessionID, ref, config.agent)
     return
   }
-  const ref = pins.length === 1 ? pins[0] : await nextInCycle(runtime.ctx, name, sessionID, pins)
-  await switchTo(runtime.ctx, sessionID, ref, config.agent)
+  if (pins.length === 1) {
+    await switchTo(runtime.ctx, sessionID, pins[0], config.agent)
+    return
+  }
+  await withSwitchLock(runtime.ctx, sessionID, async () => {
+    const ref = await nextInCycle(runtime.ctx, name, sessionID, pins)
+    await switchTo(runtime.ctx, sessionID, ref, config.agent)
+  })
 }
 
 function modelFromRef(ref: string, models: ModelRecord[]): ModelRecord | undefined {
@@ -1050,8 +1074,10 @@ async function executeGroup(
     await switchTo(runtime.ctx, sessionID, ref, config.agent)
     return
   }
-  const next = await nextInCycle(runtime.ctx, name, sessionID, resolved.models.map((model) => refOf(model)))
-  await switchTo(runtime.ctx, sessionID, next, config.agent)
+  await withSwitchLock(runtime.ctx, sessionID, async () => {
+    const next = await nextInCycle(runtime.ctx, name, sessionID, resolved.models.map((model) => refOf(model)))
+    await switchTo(runtime.ctx, sessionID, next, config.agent)
+  })
 }
 
 async function executeCommand(runtime: Runtime, name: string, config: CommandConfig, invocation: CommandInvocation): Promise<void> {

@@ -508,6 +508,18 @@ describe("command execution", () => {
     expect(calls.switchModel[1].model).toEqual({ providerID: "opencode", id: "nemotron-free" })
   })
 
+  test("concurrent /free commands advance the cycle twice", async () => {
+    const { added, calls, cleanup } = await setup()
+    cleanup?.()
+    const free = find(added, "free")
+    const invocation = { sessionID: "ses_1", prompt: { text: "" }, delivery: "steer" }
+    await Promise.all([free.execute(invocation), free.execute(invocation)])
+    expect(calls.switchModel.map((call) => call.model)).toEqual([
+      { providerID: "opencode", id: "mimo-free" },
+      { providerID: "opencode", id: "nemotron-free" },
+    ])
+  })
+
   test("/free list shows numbered models and stores them for use", async () => {
     const { added, calls, storage, cleanup } = await setup()
     cleanup?.()
